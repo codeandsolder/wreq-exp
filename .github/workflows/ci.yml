@@ -107,7 +107,7 @@ jobs:
         run: |
           profiles=$(mktemp -d)
           trap 'rm -rf "$profiles"' EXIT
-          git clone --quiet --depth 1 --branch wreq-util-v0.0.1 https://github.com/codeandsolder/cargo-patches.git "$profiles"
+          git clone --quiet --depth 1 --branch wreq-util-v0.0.4 https://github.com/codeandsolder/cargo-patches.git "$profiles"
           cargo --config "patch.\"https://github.com/codeandsolder/wreq-exp.git\".wreq.path = \"$GITHUB_WORKSPACE\"" test --manifest-path "$profiles/wreq-util/Cargo.toml" --features tokio-rt --test profile_wire_compat
 
       - name: Finalize mandatory sccache
