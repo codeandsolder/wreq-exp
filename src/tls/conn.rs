@@ -705,7 +705,7 @@ mod tests {
             (&first, "other", false),
             (&second, "same", false),
         ] {
-            let connector = builder.build(&opts).unwrap();
+            let connector = builder.build(std::borrow::Cow::Borrowed(&opts)).unwrap();
             let descriptor = ConnectionDescriptor::new(
                 "https://localhost/".parse().unwrap(),
                 Group::new(group),
