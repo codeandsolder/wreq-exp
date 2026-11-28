@@ -32,7 +32,7 @@ where
     S: Service<Uri, Response = T> + Send,
     S::Error: Into<BoxError>,
     S::Future: Unpin + Send + 'static,
-    T: AsyncRead + AsyncWrite + Connection + Unpin + Debug + Sync + Send + 'static,
+    T: AsyncRead + AsyncWrite + Connection + Unpin + Debug + Send + 'static,
 {
     type Response = MaybeHttpsStream<T>;
     type Error = BoxError;
@@ -68,7 +68,7 @@ where
     S: Service<Uri, Response = T> + Send,
     S::Error: Into<BoxError>,
     S::Future: Unpin + Send + 'static,
-    T: AsyncRead + AsyncWrite + Connection + Unpin + Debug + Sync + Send + 'static,
+    T: AsyncRead + AsyncWrite + Connection + Unpin + Debug + Send + 'static,
 {
     type Response = MaybeHttpsStream<T>;
     type Error = BoxError;
@@ -105,8 +105,8 @@ where
     S: Service<Uri, Response = T> + Send + Clone + 'static,
     S::Error: Into<BoxError>,
     S::Future: Unpin + Send + 'static,
-    T: AsyncRead + AsyncWrite + Connection + Unpin + Debug + Sync + Send + 'static,
-    IO: AsyncRead + AsyncWrite + Unpin + Send + Sync + Debug + 'static,
+    T: AsyncRead + AsyncWrite + Connection + Unpin + Debug + Send + 'static,
+    IO: AsyncRead + AsyncWrite + Unpin + Send + Debug + 'static,
 {
     type Response = MaybeHttpsStream<IO>;
     type Error = BoxError;

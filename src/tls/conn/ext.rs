@@ -32,11 +32,7 @@ impl SslConnectorBuilderExt for SslConnectorBuilder {
             self.set_certificate(&identity.cert).map_err(Error::tls)?;
             self.set_private_key(&identity.pkey).map_err(Error::tls)?;
             for cert in identity.chain.iter() {
-                // https://www.openssl.org/docs/manmaster/man3/SSL_CTX_add_extra_chain_cert.html
-                // specifies that "When sending a certificate chain, extra chain certificates are
-                // sent in order following the end entity certificate."
-                self.add_extra_chain_cert(cert.clone())
-                    .map_err(Error::tls)?;
+                self.add_chain_cert(cert).map_err(Error::tls)?;
             }
         }
         Ok(self)
@@ -108,7 +104,7 @@ impl SslConnectorBuilderExt for SslConnectorBuilder {
     }
 
     fn set_cert_verification(mut self, enable: bool) -> crate::Result<SslConnectorBuilder> {
-        self.set_verify(if enable {
+        self.set_verify_mode(if enable {
             SslVerifyMode::PEER
         } else {
             SslVerifyMode::NONE
