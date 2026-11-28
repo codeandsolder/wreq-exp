@@ -19,7 +19,7 @@ use btls::{
     ex_data::Index,
     ssl::{
         EchGreaseParameters, EchGreaseRounding, EchGreaseSizeInfo, Ssl, SslConnector, SslMethod,
-        SslOptions, SslRef, SslSessionCacheMode,
+        SslOptions, SslRef,
     },
 };
 use ext::SslConnectorBuilderExt;
@@ -101,6 +101,7 @@ pub struct TlsConnectorBuilder {
     cert_verification: bool,
     keylog: Option<KeyLog>,
     session_cache: Arc<dyn TlsSessionCache>,
+    session_scope: std::sync::OnceLock<[u8; 32]>,
 }
 
 /// A layer which wraps services in an `SslConnector`.
@@ -118,7 +119,7 @@ where
     S: Service<Uri, Response = T> + Send,
     S::Error: Into<BoxError>,
     S::Future: Unpin + Send + 'static,
-    T: AsyncRead + AsyncWrite + Connection + Unpin + Debug + Sync + Send + 'static,
+    T: AsyncRead + AsyncWrite + Connection + Unpin + Debug + Send + 'static,
 {
     /// Creates a new [`HttpsConnector`] with a given [`TlsConnector`].
     #[inline]
@@ -150,6 +151,7 @@ impl TlsConnector {
             cert_verification: true,
             keylog: None,
             session_cache: Arc::new(LruTlsSessionCache::new(8)),
+            session_scope: std::sync::OnceLock::new(),
         }
     }
 
@@ -202,7 +204,7 @@ impl TlsConnector {
 
             // By default, the new endpoint is used.
             if !alps_values.is_empty() {
-                cfg.set_alps_use_new_codepoint(self.settings.alps_use_new_codepoint);
+                cfg.set_alps_use_new_codepoint(self.settings.alps_use_new_codepoint)?;
             }
         }
 
@@ -216,7 +218,7 @@ impl TlsConnector {
         let host = Self::normalize_host(host);
 
         if self.settings.ech_grease.is_some() {
-            cfg.set_enable_ech_grease(true);
+            cfg.set_enable_ech_grease(true)?;
             // NSS sizes name padding from the URL host, even for IPs or when SNI is disabled.
             cfg.set_ex_data(host_length_index()?, host.len())?;
         }
@@ -227,8 +229,7 @@ impl TlsConnector {
             // If the session cache is enabled, we try to retrieve the session
             // associated with the key. If it exists, we set it in the SSL configuration.
             if let Some(session) = cache.pop(&key) {
-                #[allow(unsafe_code)]
-                unsafe { cfg.set_session(&session.0) }?;
+                cfg.set_client_session(session.0);
 
                 if self.settings.no_ticket {
                     cfg.set_options(SslOptions::NO_TICKET);
@@ -241,7 +242,7 @@ impl TlsConnector {
 
         let mut ssl = cfg.into_ssl(host)?;
         if let Some(num_bytes) = self.settings.server_padding {
-            ssl.set_server_padding_request(num_bytes);
+            ssl.set_server_padding_request(num_bytes)?;
         }
         Ok(ssl)
     }
@@ -487,9 +488,21 @@ impl TlsConnectorBuilder {
         let cache = if opts.pre_shared_key {
             let session_cache = self.session_cache.clone();
 
-            connector.set_session_cache_mode(SslSessionCacheMode::CLIENT);
+            // All contexts built by this immutable client builder share a
+            // private resumption namespace. The native checked-session
+            // validator still verifies the actual host and current trust policy.
+            let scope = if let Some(scope) = self.session_scope.get() {
+                scope
+            } else {
+                let mut scope = [0; 32];
+                btls::rand::rand_bytes(&mut scope).map_err(Error::tls)?;
+                self.session_scope.get_or_init(|| scope)
+            };
             connector
-                .set_new_session_callback({
+                .set_session_id_context(scope)
+                .map_err(Error::tls)?;
+            connector
+                .set_client_session_callback({
                     let cache = session_cache.clone();
                     move |ssl, session| {
                         if let Ok(Some(key)) = key_index().map(|idx| ssl.ex_data(idx)) {

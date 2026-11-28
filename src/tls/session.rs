@@ -15,7 +15,7 @@ use std::{
     sync::Arc,
 };
 
-use btls::ssl::{SslSession, SslVersion};
+use btls::ssl::{ClientSession, SslVersion};
 use lru::LruCache;
 
 use crate::{conn::descriptor::ConnectionId, sync::Mutex, tls::TlsVersion};
@@ -26,7 +26,7 @@ pub struct Key(pub(super) ConnectionId);
 
 /// A TLS session that can be stored and retrieved from a session cache.
 #[derive(Clone)]
-pub struct TlsSession(pub(super) SslSession);
+pub struct TlsSession(pub(super) ClientSession);
 
 /// A trait for cache storing and retrieving TLS sessions.
 ///
@@ -54,21 +54,13 @@ impl_into_shared!(
     pub trait IntoTlsSessionCache => TlsSessionCache
 );
 
-/// The default two-level LRU session cache.
-///
-/// Maintains both forward (key → sessions) and reverse (session → key) lookups
-/// for efficient session storage, retrieval, and cleanup operations.
-///
+/// The default per-connection-group LRU session cache.
+/// Session IDs are scoped to their group, not globally unique.
 /// This is the built-in implementation of [`TlsSessionCache`] used when no
 /// custom session store is configured.
 pub struct LruTlsSessionCache {
-    inner: Mutex<Inner>,
+    inner: Mutex<HashMap<Key, LruCache<TlsSession, ()>>>,
     per_host_session_capacity: usize,
-}
-
-struct Inner {
-    reverse: HashMap<TlsSession, Key>,
-    per_host_sessions: HashMap<Key, LruCache<TlsSession, ()>>,
 }
 
 // ===== impl TlsSession =====
@@ -77,13 +69,13 @@ impl TlsSession {
     /// Returns the TLS session ID.
     #[inline]
     pub fn id(&self) -> &[u8] {
-        self.0.id()
+        self.0.session().id()
     }
 
     /// Returns the time at which the session was established, in seconds since the Unix epoch.
     #[inline]
     pub fn time(&self) -> u64 {
-        self.0.time()
+        self.0.session().time()
     }
 
     /// Returns the sessions timeout, in seconds.
@@ -91,13 +83,13 @@ impl TlsSession {
     /// A session older than this time should not be used for session resumption.
     #[inline]
     pub fn timeout(&self) -> u32 {
-        self.0.timeout()
+        self.0.session().timeout()
     }
 
     /// Returns the TLS protocol version negotiated for this session.
     #[inline]
     pub fn protocol_version(&self) -> TlsVersion {
-        let version = self.0.protocol_version();
+        let version = self.0.session().protocol_version();
         if version == SslVersion::SSL3 {
             // SSLv3 (SSL 3.0) is obsolete and insecure, and is not supported by btls.
             // This branch should never be reached in normal operation. If it is,
@@ -115,34 +107,32 @@ impl Eq for TlsSession {}
 impl PartialEq for TlsSession {
     #[inline]
     fn eq(&self, other: &TlsSession) -> bool {
-        self.0.id() == other.0.id()
+        self.0.session().id() == other.0.session().id()
     }
 }
 
 impl Hash for TlsSession {
     #[inline]
     fn hash<H: Hasher>(&self, state: &mut H) {
-        self.0.id().hash(state);
+        self.0.session().id().hash(state);
     }
 }
 
 impl Borrow<[u8]> for TlsSession {
     #[inline]
     fn borrow(&self) -> &[u8] {
-        self.0.id()
+        self.0.session().id()
     }
 }
 
 // ===== impl LruTlsSessionCache =====
 
 impl LruTlsSessionCache {
-    /// Creates a new [`LruTlsSessionCache`] with the given per-host capacity.
+    /// Creates a cache with the given capacity per connection group.
+    /// A zero capacity means unbounded sessions within each group.
     pub fn new(per_host_session_capacity: usize) -> Self {
         LruTlsSessionCache {
-            inner: Mutex::new(Inner {
-                reverse: HashMap::new(),
-                per_host_sessions: HashMap::new(),
-            }),
+            inner: Mutex::new(HashMap::new()),
             per_host_session_capacity,
         }
     }
@@ -150,55 +140,30 @@ impl LruTlsSessionCache {
 
 impl TlsSessionCache for LruTlsSessionCache {
     fn put(&self, key: Key, session: TlsSession) {
-        let mut inner = self.inner.lock();
-
-        let evicted = {
-            let per_host_sessions =
-                inner
-                    .per_host_sessions
-                    .entry(key.clone())
-                    .or_insert_with(|| {
-                        NonZeroUsize::new(self.per_host_session_capacity)
-                            .map_or_else(LruCache::unbounded, LruCache::new)
-                    });
-
-            // Enforce per-key capacity limit by evicting the least recently used session
-            let evicted = if per_host_sessions.len() >= self.per_host_session_capacity {
-                per_host_sessions.pop_lru().map(|(s, _)| s)
-            } else {
-                None
-            };
-
-            per_host_sessions.put(session.clone(), ());
-            evicted
-        };
-
-        if let Some(evicted_session) = evicted {
-            inner.reverse.remove(&evicted_session);
-        }
-        inner.reverse.insert(session, key);
+        self.inner
+            .lock()
+            .entry(key)
+            .or_insert_with(|| {
+                NonZeroUsize::new(self.per_host_session_capacity)
+                    .map_or_else(LruCache::unbounded, LruCache::new)
+            })
+            .put(session, ());
     }
 
     fn pop(&self, key: &Key) -> Option<TlsSession> {
         let mut inner = self.inner.lock();
-        let session = {
-            let per_host_sessions = inner.per_host_sessions.get_mut(key)?;
-            per_host_sessions.peek_lru()?.0.clone()
+        let Entry::Occupied(mut entry) = inner.entry(key.clone()) else {
+            return None;
         };
-
-        // https://tools.ietf.org/html/rfc8446#appendix-C.4
-        // OpenSSL will remove the session from its cache after the handshake completes anyway, but
-        // this ensures that concurrent handshakes don't end up with the same session.
-        if session.protocol_version() == TlsVersion::TLS_1_3
-            && let Some(key) = inner.reverse.remove(&session)
-            && let Entry::Occupied(mut entry) = inner.per_host_sessions.entry(key)
-        {
-            entry.get_mut().pop(&session);
-            if entry.get().is_empty() {
-                entry.remove();
-            }
+        let sessions = entry.get_mut();
+        let (session, ()) = sessions.pop_lru()?;
+        // Tickets are consumed atomically under the same lock. TLS 1.2
+        // sessions may be reused, so move them to the most-recent position.
+        if session.protocol_version() != TlsVersion::TLS_1_3 {
+            sessions.put(session.clone(), ());
+        } else if sessions.is_empty() {
+            entry.remove();
         }
-
         Some(session)
     }
 }
