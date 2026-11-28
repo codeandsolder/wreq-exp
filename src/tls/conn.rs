@@ -652,3 +652,85 @@ impl<IO> EstablishedConn<IO> {
         EstablishedConn { io, descriptor }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use btls::{
+        pkey::PKey,
+        ssl::{SslAcceptor, SslSessionCacheMode, SslVersion},
+        x509::X509,
+    };
+
+    use super::*;
+    use crate::group::Group;
+
+    #[tokio::test]
+    async fn checked_sessions_resume_across_rebuilt_contexts_only_within_scope() {
+        let cert = X509::from_der(include_bytes!("../../tests/support/localhost.cert")).unwrap();
+        let key = PKey::private_key_from_der(include_bytes!("../../tests/support/localhost.key"))
+            .unwrap();
+        let ca = include_bytes!("../../tests/support/localhost-ca.cert").as_slice();
+        let store = CertStore::from_der_certs([ca]).unwrap();
+        let mut acceptor = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls()).unwrap();
+        acceptor.set_certificate(&cert).unwrap();
+        acceptor.set_private_key(&key).unwrap();
+        acceptor
+            .set_max_proto_version(Some(SslVersion::TLS1_2))
+            .unwrap();
+        acceptor
+            .set_session_id_context(b"wreq test server")
+            .unwrap();
+        acceptor.set_session_cache_mode(SslSessionCacheMode::SERVER);
+        acceptor.set_options(SslOptions::NO_TICKET);
+        let acceptor = acceptor.build();
+
+        let cache: Arc<dyn TlsSessionCache> = Arc::new(LruTlsSessionCache::new(0));
+        let builder = || {
+            TlsConnector::builder()
+                .cert_store(store.clone())
+                .session_store(Some(cache.clone()))
+        };
+        let first = builder();
+        let second = builder();
+        let opts = TlsOptions::builder()
+            .pre_shared_key(true)
+            .session_ticket(false)
+            .max_tls_version(TlsVersion::TLS_1_2)
+            .build();
+        for (builder, group, expected) in [
+            (&first, "same", false),
+            (&first, "same", true),
+            (&first, "other", false),
+            (&second, "same", false),
+        ] {
+            let connector = builder.build(std::borrow::Cow::Borrowed(&opts)).unwrap();
+            let descriptor = ConnectionDescriptor::new(
+                "https://localhost/".parse().unwrap(),
+                Group::new(group),
+                None,
+                Some(Version::HTTP_11),
+                None,
+                None,
+            );
+            let (client_io, server_io) = tokio::io::duplex(64 * 1024);
+            let mut client =
+                SslStream::new(connector.setup_ssl2(descriptor).unwrap(), client_io).unwrap();
+            let mut server =
+                SslStream::new(Ssl::new(acceptor.context()).unwrap(), server_io).unwrap();
+            tokio::time::timeout(Duration::from_secs(5), async {
+                let (client_result, server_result) = tokio::join!(
+                    Pin::new(&mut client).connect(),
+                    Pin::new(&mut server).accept()
+                );
+                client_result.unwrap();
+                server_result.unwrap();
+            })
+            .await
+            .unwrap();
+            assert_eq!(client.ssl().session_reused(), expected, "client: {group}");
+            assert_eq!(server.ssl().session_reused(), expected, "server: {group}");
+        }
+    }
+}
