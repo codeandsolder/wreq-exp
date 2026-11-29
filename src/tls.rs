@@ -274,16 +274,10 @@ pub struct TlsOptions {
     pub permute_extensions: Option<bool>,
 
     /// Controls whether GREASE extensions ([RFC 8701](https://datatracker.ietf.org/doc/html/rfc8701))
-    /// are enabled in general.
+    /// are enabled, including the ClientHello signature algorithms.
     ///
     /// **Default:** `None` (implementation default)
     pub grease_enabled: Option<bool>,
-
-    /// Controls whether the ClientHello `signature_algorithms` extension includes a
-    /// GREASE value ([RFC 8701](https://www.rfc-editor.org/rfc/rfc8701.html)).
-    ///
-    /// **Default:** `None` (implementation default)
-    pub grease_sigalgs_enabled: Option<bool>,
 
     /// Enables OCSP stapling for the connection.
     ///
@@ -455,17 +449,6 @@ impl TlsOptionsBuilder {
         T: Into<Option<bool>>,
     {
         self.config.grease_enabled = enabled.into();
-        self
-    }
-
-    /// Sets whether the ClientHello `signature_algorithms` extension includes a
-    /// GREASE value.
-    #[inline]
-    pub fn grease_sigalgs_enabled<T>(mut self, enabled: T) -> Self
-    where
-        T: Into<Option<bool>>,
-    {
-        self.config.grease_sigalgs_enabled = enabled.into();
         self
     }
 
@@ -647,7 +630,6 @@ impl Default for TlsOptions {
             ech_grease: None,
             permute_extensions: None,
             grease_enabled: None,
-            grease_sigalgs_enabled: None,
             enable_ocsp_stapling: false,
             enable_signed_cert_timestamps: false,
             record_size_limit: None,
