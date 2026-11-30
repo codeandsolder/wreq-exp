@@ -1,11 +1,7 @@
 {
   "source": "0x676e67/wreq:main",
-  "lastAttempt": 1796049168550,
+  "lastAttempt": 1796049170128,
   "observations": [
-    {
-      "sha": "1ee7d3d4b6fe0af0cacc11457316f4a090d8aeed",
-      "firstObserved": 1795694811332
-    },
     {
       "sha": "6ebb3cec5a8ef3dd987ff2411230be566f0bce47",
       "firstObserved": 1795785074206
@@ -13,6 +9,10 @@
     {
       "sha": "c0f0a9e2a560a3283f2912d5b931a75a857928df",
       "firstObserved": 1795868851600
+    },
+    {
+      "sha": "73d8270311676f09dc349337b274ad7e8c5c4a77",
+      "firstObserved": 1796049170128
     }
   ]
 }
