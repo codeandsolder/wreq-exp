@@ -12,6 +12,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   dependency-gate:
-    uses: codeandsolder/ci-workflows/.github/workflows/rust-dependency-gate.yml@5b72e3865937d6e85e9ea485af9d04ec83343c5f # main
+    uses: codeandsolder/ci-workflows/.github/workflows/rust-dependency-gate.yml@9a5b41e92d85ff62adafb87af52660dcf26abddf # main
     with:
       working-directories: '["."]'
