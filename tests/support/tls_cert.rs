@@ -39,11 +39,9 @@ pub fn self_signed(host: &str, ip: Option<IpAddr>) -> (X509, PKey<Private>) {
     let mut san = SubjectAlternativeName::new();
     san.dns(host);
     if let Some(ip) = ip {
-        san.ip(&ip.to_string());
+        san.ip(ip);
     }
-    builder
-        .append_extension(&san.build(&builder.x509v3_context(None, None)).unwrap())
-        .unwrap();
+    builder.append_extension(&san.build().unwrap()).unwrap();
     let certificate = builder
         .sign(Signer::new_oneshot(MessageDigest::sha256(), &key).unwrap())
         .unwrap();
