@@ -26,13 +26,13 @@ jobs:
       - uses: actions/checkout@v7
       - name: Resolve native quarantined Rust
         id: compiler
-        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@31df841e7e430e9d22934d481d2269455d0d11a7 # main
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "${{ steps.compiler.outputs.channel }}"
           components: clippy,rustfmt
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
         with:
           rust-toolchain: "${{ steps.compiler.outputs.channel }}"
 
@@ -47,7 +47,7 @@ jobs:
 
       - name: Finalize mandatory sccache
         if: always()
-        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
 
   full-style:
     name: Full style / feature lint
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Resolve native quarantined Rust
         id: compiler
-        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@31df841e7e430e9d22934d481d2269455d0d11a7 # main
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "${{ steps.compiler.outputs.channel }}"
@@ -67,7 +67,7 @@ jobs:
           go-version: stable
           cache: false
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
         with:
           rust-toolchain: "${{ steps.compiler.outputs.channel }}"
 
@@ -84,7 +84,7 @@ jobs:
 
       - name: Finalize mandatory sccache
         if: always()
-        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
 
   emulation-profiles:
     name: Patched browser profile compatibility
@@ -93,13 +93,13 @@ jobs:
       - uses: actions/checkout@v7
       - name: Resolve native quarantined Rust
         id: compiler
-        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@31df841e7e430e9d22934d481d2269455d0d11a7 # main
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "${{ steps.compiler.outputs.channel }}"
           components: clippy,rustfmt
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
         with:
           rust-toolchain: "${{ steps.compiler.outputs.channel }}"
 
@@ -121,7 +121,7 @@ jobs:
 
       - name: Finalize mandatory sccache
         if: always()
-        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
 
   docs:
     name: Docs
@@ -131,7 +131,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Resolve native quarantined Rust
         id: compiler
-        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@31df841e7e430e9d22934d481d2269455d0d11a7 # main
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "${{ steps.compiler.outputs.channel }}"
@@ -141,7 +141,7 @@ jobs:
           go-version: stable
           cache: false
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
         with:
           rust-toolchain: "${{ steps.compiler.outputs.channel }}"
 
@@ -150,7 +150,7 @@ jobs:
 
       - name: Finalize mandatory sccache
         if: always()
-        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
 
   test:
     name: Test feature group (${{ matrix.group }})
@@ -188,13 +188,13 @@ jobs:
       - uses: actions/checkout@v7
       - name: Resolve native quarantined Rust
         id: compiler
-        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@31df841e7e430e9d22934d481d2269455d0d11a7 # main
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "${{ steps.compiler.outputs.channel }}"
           components: clippy,rustfmt
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
         with:
           rust-toolchain: "${{ steps.compiler.outputs.channel }}"
 
@@ -226,7 +226,7 @@ jobs:
 
       - name: Finalize mandatory sccache
         if: always()
-        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
 
   build:
     name: Build (${{ matrix.env }})
@@ -240,13 +240,13 @@ jobs:
       - uses: actions/checkout@v7
       - name: Resolve native quarantined Rust
         id: compiler
-        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@31df841e7e430e9d22934d481d2269455d0d11a7 # main
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "${{ steps.compiler.outputs.channel }}"
           components: clippy,rustfmt
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
         with:
           rust-toolchain: "${{ steps.compiler.outputs.channel }}"
 
@@ -280,4 +280,4 @@ jobs:
 
       - name: Finalize mandatory sccache
         if: always()
-        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
