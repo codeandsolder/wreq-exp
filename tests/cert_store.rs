@@ -167,3 +167,38 @@ async fn dns_only_certificate_rejects_ip_uri_unless_hostname_verification_is_dis
             .is_success()
     );
 }
+
+#[tokio::test]
+async fn native_certificate_and_identity_preserve_mutual_tls_verification() {
+    use btls::ssl::{SslAcceptor, SslMethod, SslVerifyMode};
+    use wreq::tls::trust::Identity;
+
+    let (server_cert, server_key) = tls_cert::self_signed("localhost", Some([127, 0, 0, 1].into()));
+    let (client_cert, client_key) = tls_cert::self_signed("client", None);
+    let mut acceptor = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls()).unwrap();
+    acceptor.set_certificate(&server_cert).unwrap();
+    acceptor.set_private_key(&server_key).unwrap();
+    acceptor
+        .cert_store_mut()
+        .unwrap()
+        .add_cert(&client_cert)
+        .unwrap();
+    acceptor
+        .set_verify_mode(SslVerifyMode::PEER | SslVerifyMode::FAIL_IF_NO_PEER_CERT)
+        .unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("https://{}/", tls_server::start(listener, acceptor.build()));
+
+    let store = CertStore::builder().add_cert(server_cert).build().unwrap();
+    let builder = || Client::builder().tls_cert_store(store.clone());
+    assert!(send(builder(), &url).await.is_err());
+    assert!(Identity::from_parts(server_key, client_cert.clone(), Vec::new()).is_err());
+    let identity = Identity::from_parts(client_key, client_cert, Vec::new()).unwrap();
+    assert!(
+        send(builder().tls_identity(identity), &url)
+            .await
+            .unwrap()
+            .status()
+            .is_success()
+    );
+}

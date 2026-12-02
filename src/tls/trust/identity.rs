@@ -104,14 +104,26 @@ impl Identity {
         let cert = cert_chain.next().ok_or_else(|| {
             Error::builder("at least one certificate must be provided to create an identity")
         })?;
+        Self::from_parts(pkey, cert, cert_chain.collect())
+    }
+
+    /// Construct a client identity from native TLS provider objects.
+    ///
+    /// The leaf must match the private key. The caller supplies any
+    /// intermediates in leaf-to-root order, just as for a PEM certificate
+    /// chain. The peer still validates the chain against its trust anchors.
+    /// No certificate or private key is serialized or reparsed.
+    ///
+    /// Use the provider types re-exported by [`crate::tls::backend`] to
+    /// ensure that the native types use the same provider revision.
+    pub fn from_parts(pkey: PKey<Private>, cert: X509, chain: Vec<X509>) -> crate::Result<Self> {
         let public_key = cert.public_key().map_err(Error::tls)?;
         if !pkey.public_eq(&public_key) {
             return Err(Error::builder(
                 "private key does not match the leaf certificate",
             ));
         }
-        let chain = cert_chain.collect();
-        Ok(Identity { pkey, cert, chain })
+        Ok(Self { pkey, cert, chain })
     }
 }
 
