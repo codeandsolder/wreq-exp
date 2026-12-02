@@ -29,7 +29,7 @@ jobs:
         name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@1.99.0
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
 
       - name: Run release-plz
         id: release-plz
@@ -41,7 +41,7 @@ jobs:
 
       - name: Finalize mandatory sccache
         if: always()
-        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
 
   release-plz-pr:
     name: Release-plz PR
@@ -84,7 +84,7 @@ jobs:
                   output.write(f"path={config}\n")
           PY
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
 
       - name: Run release-plz
         uses: release-plz/action@v0.5
@@ -96,4 +96,4 @@ jobs:
 
       - name: Finalize mandatory sccache
         if: always()
-        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@1145c25e7b694d24687534c20ae3132ddd5e8539 # main
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@31df841e7e430e9d22934d481d2269455d0d11a7 # main
