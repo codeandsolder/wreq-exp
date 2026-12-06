@@ -1,11 +1,7 @@
 {
   "source": "0x676e67/wreq:main",
-  "lastAttempt": 1796560811540,
+  "lastAttempt": 1796560813859,
   "observations": [
-    {
-      "sha": "73d8270311676f09dc349337b274ad7e8c5c4a77",
-      "firstObserved": 1796049170128
-    },
     {
       "sha": "77c73d8ff667141de59a47053dacc6549fc78deb",
       "firstObserved": 1796267530316
