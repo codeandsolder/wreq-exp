@@ -111,7 +111,14 @@ jobs:
           # Wreq candidate, not an archived patch family or a second Wreq source.
           git clone --quiet --depth 1 --branch main https://github.com/codeandsolder/wreq-util-exp.git "$profiles/wreq-util"
           sed -i -E "s|git = \"https://github.com/codeandsolder/wreq-exp.git\", rev = \"[0-9a-f]{40}\"|path = \"$GITHUB_WORKSPACE\"|g" "$profiles/wreq-util/Cargo.toml"
-          cargo test --manifest-path "$profiles/wreq-util/Cargo.toml" --features tokio-rt --test profile_wire_compat
+          # WebSocket extended CONNECT uses the transport's Protocol extension.
+          # Select the candidate's exact HTTP2 source instead of allowing a second
+          # package identity to coexist when a transport-family upgrade is tested.
+          transport=$(sed -n '/^http2 = {/p' "$GITHUB_WORKSPACE/Cargo.toml")
+          test -n "$transport"
+          test "$(printf '%s\n' "$transport" | wc -l)" -eq 1
+          sed -i "/^http2 = {/c\\$transport" "$profiles/wreq-util/Cargo.toml"
+          cargo test --manifest-path "$profiles/wreq-util/Cargo.toml" --features tokio-rt,ws --test profile_wire_compat --test websocket
 
       - name: Finalize mandatory sccache
         if: always()
