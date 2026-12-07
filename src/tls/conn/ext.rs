@@ -17,7 +17,11 @@ pub trait SslConnectorBuilderExt {
     fn set_cert_store(self, store: Option<&CertStore>) -> crate::Result<SslConnectorBuilder>;
 
     /// Configure the certificate verification for the given `SslConnectorBuilder`.
-    fn set_verify_peer(self, enabled: bool) -> crate::Result<SslConnectorBuilder>;
+    fn set_verify_peer(
+        self,
+        enabled: bool,
+        store: Option<&CertStore>,
+    ) -> crate::Result<SslConnectorBuilder>;
 
     /// Configure the certificate compressors for the given `SslConnectorBuilder`.
     fn set_cert_compressors(
@@ -103,14 +107,20 @@ impl SslConnectorBuilderExt for SslConnectorBuilder {
         Ok(self)
     }
 
-    fn set_verify_peer(mut self, enabled: bool) -> crate::Result<SslConnectorBuilder> {
-        self.set_verify_mode(if enabled {
-            SslVerifyMode::PEER
+    fn set_verify_peer(
+        mut self,
+        enabled: bool,
+        store: Option<&CertStore>,
+    ) -> crate::Result<SslConnectorBuilder> {
+        if enabled {
+            self = self.set_cert_store(store)?;
+            self.set_verify_mode(SslVerifyMode::PEER)
+                .map_err(Error::tls)?;
         } else {
-            SslVerifyMode::NONE
-        })
-        .map_err(Error::tls)?;
-
+            // Explicit opt-out skips both loading trust roots and native chain validation.
+            self.set_custom_verify_callback(SslVerifyMode::NONE, |_| Ok(()))
+                .map_err(Error::tls)?;
+        }
         Ok(self)
     }
 
