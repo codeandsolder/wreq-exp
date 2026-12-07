@@ -352,6 +352,7 @@ async fn loopback_proxy_error(
 async fn socks5_preserves_rejected_credentials_error() {
     use std::error::Error;
 
+    use netty::proxy::socks::SocksError;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     let err = loopback_proxy_error("socks5h://user:pass@", async |mut stream| {
@@ -371,8 +372,8 @@ async fn socks5_preserves_rejected_credentials_error() {
     assert!(err.is_proxy_auth(), "{err:?}");
     assert!(
         std::iter::successors(err.source(), |&source| source.source()).any(|source| matches!(
-            source.downcast_ref::<tokio_socks::Error>(),
-            Some(tokio_socks::Error::PasswordAuthFailure(1))
+            source.downcast_ref::<SocksError>(),
+            Some(SocksError::PasswordAuthFailure(1))
         )),
         "{err:?}"
     );
@@ -495,6 +496,10 @@ async fn tunnel_includes_user_agent() {
 
 #[tokio::test]
 async fn tunnel_reports_proxy_status() {
+    use std::error::Error as _;
+
+    use netty::proxy::tunnel::TunnelError;
+
     let url = "https://hyper.rs.local/prox";
 
     let server = server::http(move |req| {
@@ -520,10 +525,18 @@ async fn tunnel_reports_proxy_status() {
         .await
         .unwrap_err();
 
-    let err = support::error::inspect(err).pop().unwrap();
+    assert!(err.is_proxy_connect(), "{err:?}");
+    assert!(!err.is_proxy_auth(), "{err:?}");
+    let tunnel_error = std::iter::successors(err.source(), |&source| source.source())
+        .find_map(|source| source.downcast_ref::<TunnelError>());
     assert!(
-        err.contains("unsuccessful (status 402)"),
-        "proxy status expected, got: {err:?}"
+        matches!(
+            tunnel_error,
+            Some(TunnelError::TunnelUnsuccessful(
+                http::StatusCode::PAYMENT_REQUIRED
+            ))
+        ),
+        "{err:?}"
     );
 }
 
@@ -547,7 +560,7 @@ async fn proxy_tunnel_connect_error() {
     }
 
     let client = Client::builder()
-        .tls_cert_verification(false)
+        .tls_verify(false)
         .no_proxy()
         .dns_resolver(Resolver)
         .build()
