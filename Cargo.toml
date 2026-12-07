@@ -76,7 +76,7 @@ hickory-dns = ["dep:hickory-resolver"]
 stream = ["dep:tokio-util", "dep:sync_wrapper", "sync_wrapper?/futures"]
 
 # Enable SOCKS/4/5 proxy support.
-socks = ["dep:tokio-socks"]
+socks = ["netty/socks", "dep:tokio-socks"]
 
 # Enable WebSocket support.
 ws = ["dep:tokio-tungstenite", "tokio-tungstenite?/handshake"]
@@ -112,7 +112,6 @@ url = "2.5.8"
 bytes = "1.11.1"
 http = "1.4.0"
 http2 = { version = "0.5.20", git = "https://github.com/codeandsolder/cargo-patches.git", tag = "wreq-transport-v0.0.1", optional = true }
-httparse = "1.10.1"
 http-body = "1.0.1"
 http-body-util = "0.1.4"
 percent-encoding = "2.3.2"
@@ -127,7 +126,7 @@ tokio-btls = { git = "https://github.com/codeandsolder/btls-fast.git", rev = "f8
 tokio = { version = "1.52.3", default-features = false, features = ["io-util", "sync"] }
 compio = { version = "0.19.2", features = ["io", "io-compat"], optional = true }
 send_wrapper = { version = "0.6.0", features = ["futures"], optional = true }
-netty = { version = "0.2.5", git = "https://github.com/codeandsolder/cargo-patches.git", tag = "wreq-transport-v0.0.1", default-features = false }
+netty = { version = "0.2.5", git = "https://github.com/codeandsolder/cargo-patches.git", tag = "wreq-transport-v0.0.1", default-features = false, features = ["tunnel"] }
 tower = { version = "0.5.3", default-features = false, features = [
     "timeout",
     "util",
@@ -165,10 +164,8 @@ psl = { version = "2.1", optional = true }
 ## tower http
 tower-http = { version = "0.7.1", default-features = false, optional = true }
 
-## tokio socks
-tokio-socks = { version = "0.5.2", optional = true }
-
 ## tokio websocket
+tokio-socks = { version = "0.5.3", default-features = false, optional = true }
 tokio-tungstenite = { version = "0.30.0", default-features = false, optional = true }
 
 ## tokio util
@@ -225,7 +222,7 @@ flate2 = "1.1.9"
 zstd = "0.14.2"
 
 # for benchmarks
-sysinfo = { version = "0.39.1", default-features = false, features = ["system"] }
+sysinfo = { version = "0.40.4", default-features = false, features = ["system"] }
 criterion = { version = "0.8.2", features = ["async_tokio"] }
 reqwest = { version = "0.13.3", default-features = false, features = ["rustls", "stream", "http2"] }
 cyper = { version = "0.9.0", default-features = false, features = ["rustls", "stream", "http2"] }
