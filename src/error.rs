@@ -293,10 +293,10 @@ impl Error {
 
             #[cfg(feature = "socks")]
             if let Some(
-                SocksError::PasswordAuthFailure(_)
-                | SocksError::AuthorizationRequired
-                | SocksError::NoAcceptableAuthMethods,
-            ) = err.downcast_ref::<SocksError>()
+                tokio_socks::Error::PasswordAuthFailure(_)
+                | tokio_socks::Error::AuthorizationRequired
+                | tokio_socks::Error::NoAcceptableAuthMethods,
+            ) = err.downcast_ref::<tokio_socks::Error>()
             {
                 return true;
             }
@@ -631,11 +631,13 @@ mod tests {
     #[test]
     fn is_proxy_auth_socks() {
         for error in [
-            SocksError::PasswordAuthFailure(1),
-            SocksError::AuthorizationRequired,
-            SocksError::NoAcceptableAuthMethods,
+            tokio_socks::Error::PasswordAuthFailure(1),
+            tokio_socks::Error::AuthorizationRequired,
+            tokio_socks::Error::NoAcceptableAuthMethods,
         ] {
-            let err = Error::request(ProxyConnect(Box::new(error)));
+            let err = Error::request(ProxyConnect(Box::new(SocksError::Handshake(Box::new(
+                error,
+            )))));
             assert!(err.is_proxy_auth(), "{err:?}");
         }
 

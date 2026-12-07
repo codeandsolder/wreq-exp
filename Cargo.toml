@@ -76,7 +76,7 @@ hickory-dns = ["dep:hickory-resolver"]
 stream = ["dep:tokio-util", "dep:sync_wrapper", "sync_wrapper?/futures"]
 
 # Enable SOCKS/4/5 proxy support.
-socks = ["netty/socks"]
+socks = ["netty/socks", "dep:tokio-socks"]
 
 # Enable WebSocket support.
 ws = ["dep:tokio-tungstenite", "tokio-tungstenite?/handshake"]
@@ -165,6 +165,7 @@ psl = { version = "2.1", optional = true }
 tower-http = { version = "0.7.1", default-features = false, optional = true }
 
 ## tokio websocket
+tokio-socks = { version = "0.5.3", default-features = false, optional = true }
 tokio-tungstenite = { version = "0.30.0", default-features = false, optional = true }
 
 ## tokio util
