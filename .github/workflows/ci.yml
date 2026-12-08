@@ -107,17 +107,18 @@ jobs:
         run: |
           profiles=$(mktemp -d)
           trap 'rm -rf "$profiles"' EXIT
-          git init --quiet "$profiles/patches"
-          git -C "$profiles/patches" fetch --quiet --depth 1 https://github.com/codeandsolder/cargo-patches.git ba78a33a58abc07d46f341bc1a6b431f4e793624
-          git -C "$profiles/patches" checkout --quiet --detach FETCH_HEAD
-          upstream=$(jq -r '.["wreq-util"][0].url' "$profiles/patches/packages.json")
-          revision=$(jq -r '.["wreq-util"][0].rev' "$profiles/patches/packages.json")
-          git init --quiet "$profiles/wreq-util"
-          git -C "$profiles/wreq-util" fetch --quiet --depth 1 "$upstream" "$revision"
-          git -C "$profiles/wreq-util" checkout --quiet --detach FETCH_HEAD
-          git -C "$profiles/wreq-util" apply "$profiles/patches/patches/wreq-util.patch"
-          sed -i "s|path = \"../..\"|path = \"$GITHUB_WORKSPACE\"|g" "$profiles/wreq-util/Cargo.toml"
-          cargo test --manifest-path "$profiles/wreq-util/Cargo.toml" --features tokio-rt --test profile_wire_compat
+          # Test the current independently tracked utility against this exact
+          # Wreq candidate, not an archived patch family or a second Wreq source.
+          git clone --quiet --depth 1 --branch main https://github.com/codeandsolder/wreq-util-exp.git "$profiles/wreq-util"
+          sed -i -E "s|git = \"https://github.com/codeandsolder/wreq-exp.git\", rev = \"[0-9a-f]{40}\"|path = \"$GITHUB_WORKSPACE\"|g" "$profiles/wreq-util/Cargo.toml"
+          # WebSocket extended CONNECT uses the transport's Protocol extension.
+          # Select the candidate's exact HTTP2 source instead of allowing a second
+          # package identity to coexist when a transport-family upgrade is tested.
+          transport=$(sed -n '/^http2 = {/p' "$GITHUB_WORKSPACE/Cargo.toml")
+          test -n "$transport"
+          test "$(printf '%s\n' "$transport" | wc -l)" -eq 1
+          sed -i "/^http2 = {/c\\$transport" "$profiles/wreq-util/Cargo.toml"
+          cargo test --manifest-path "$profiles/wreq-util/Cargo.toml" --features tokio-rt,ws --test profile_wire_compat --test websocket
 
       - name: Finalize mandatory sccache
         if: always()
