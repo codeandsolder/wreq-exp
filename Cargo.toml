@@ -76,10 +76,13 @@ hickory-dns = ["dep:hickory-resolver"]
 stream = ["dep:tokio-util", "dep:sync_wrapper", "sync_wrapper?/futures"]
 
 # Enable SOCKS/4/5 proxy support.
-socks = ["netty/socks"]
+socks = ["netty/socks", "dep:tokio-socks"]
 
 # Use static Mozilla root certificates for TLS verification (default).
 webpki-roots = ["dep:webpki-root-certs"]
+
+# Merge the OS trust store with any enabled bundled root stores.
+native-roots = ["dep:rustls-native-certs"]
 
 # Use static Chromium Root Store certificates for TLS verification.
 chromium-roots = ["dep:chromium-roots"]
@@ -97,11 +100,15 @@ parking_lot = ["dep:parking_lot", "http2?/parking_lot"]
 # when multiple OpenSSL versions coexist in the same process.
 prefix-symbols = ["btls/prefix-symbols"]
 
+# Bundle the target C++ runtime for portable Linux executables.
+static-cxx-runtime = ["btls/static-cxx-runtime"]
+
 [dependencies]
+base64 = "0.23"
 url = "2.5.8"
 bytes = "1.11.1"
 http = "1.4.0"
-http2 = { version = "0.5.17", optional = true }
+http2 = { version = "0.5.20", git = "https://github.com/codeandsolder/cargo-patches.git", tag = "wreq-transport-v0.0.1", optional = true }
 http-body = "1.0.1"
 http-body-util = "0.1.4"
 percent-encoding = "2.3.2"
@@ -110,13 +117,13 @@ futures-util = { version = "0.3.33", default-features = false }
 socket2 = { version = "0.6.3", features = ["all"] }
 ipnet = "2.12.0"
 lru = "0.19.0"
-btls = "0.5.6"
-btls-sys = "0.5.6"
-tokio-btls = "0.5.6"
+btls = { git = "https://github.com/codeandsolder/btls-fast.git", rev = "f8e21550677b9e63ea0efa350e70eac28216b709" }
+btls-sys = { git = "https://github.com/codeandsolder/btls-fast.git", rev = "f8e21550677b9e63ea0efa350e70eac28216b709" }
+tokio-btls = { git = "https://github.com/codeandsolder/btls-fast.git", rev = "f8e21550677b9e63ea0efa350e70eac28216b709" }
 tokio = { version = "1.52.3", default-features = false, features = ["io-util", "sync"] }
 compio = { version = "0.19.2", features = ["io", "io-compat"], optional = true }
 send_wrapper = { version = "0.6.0", features = ["futures"], optional = true }
-netty = { version = "0.2.5", default-features = false, features = ["tunnel"] }
+netty = { version = "0.2.5", git = "https://github.com/codeandsolder/cargo-patches.git", tag = "wreq-transport-v0.0.1", default-features = false, features = ["tunnel"] }
 tower = { version = "0.5.3", default-features = false, features = [
     "timeout",
     "util",
@@ -142,6 +149,7 @@ sync_wrapper = { version = "1.0.2", optional = true }
 
 ## webpki root certs
 webpki-root-certs = { version = "1.0.7", optional = true }
+rustls-native-certs = { version = "0.8", optional = true }
 
 ## Chromium root certs
 chromium-roots = { version = "0.1.1", optional = true }
@@ -152,6 +160,9 @@ psl = { version = "2.1", optional = true }
 
 ## tower http
 tower-http = { version = "0.7.1", default-features = false, optional = true }
+
+## tokio socks
+tokio-socks = { version = "0.5.3", default-features = false, optional = true }
 
 ## tokio util
 tokio-util = { version = "0.7.18", default-features = false, optional = true }
@@ -372,8 +383,6 @@ name = "unix_socket"
 path = "examples/unix_socket.rs"
 
 [patch.crates-io]
-btls = { git = "https://github.com/0x676e67/btls", branch = "main" }
-btls-sys = { git = "https://github.com/0x676e67/btls", branch = "main" }
-tokio-btls = { git = "https://github.com/0x676e67/btls", branch = "main" }
-http2 = { git = "https://github.com/0x676e67/http2", branch = "master" }
-netty = { git = "https://github.com/0x676e67/netty", branch = "main" }
+
+zlib-rs = { git = "https://github.com/codeandsolder/zlib-rs-fast.git", rev = "1ec3a5612ee28803a7756fa52bd013389507a2db" }
+[workspace]

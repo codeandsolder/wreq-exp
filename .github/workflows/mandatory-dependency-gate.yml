@@ -1,0 +1,17 @@
+name: Mandatory dependency consolidation
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  dependency-gate:
+    uses: codeandsolder/ci-workflows/.github/workflows/rust-dependency-gate.yml@fd79d003c7f5b7993beca61f0ce1532136c33040 # main
+    with:
+      working-directories: '["."]'

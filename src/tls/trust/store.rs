@@ -22,15 +22,24 @@ impl CertStoreBuilder {
         C: Into<CertificateInput<'c>>,
         P: Fn(&'c [u8]) -> Result<Certificate>,
     {
-        if let Ok(ref mut builder) = self.builder {
-            let input = cert.into();
-            let result = input
-                .with_parser(parser)
-                .and_then(|cert| builder.add_cert(cert.0).map_err(Error::tls));
-
-            if let Err(err) = result {
-                self.builder = Err(err);
+        if self.builder.is_ok() {
+            match cert.into().with_parser(parser) {
+                Ok(cert) => return self.add_cert(cert),
+                Err(err) => self.builder = Err(err),
             }
+        }
+        self
+    }
+
+    /// Adds an already parsed certificate directly to the trust store.
+    ///
+    /// Accepts the native provider's X509 object or a parsed Certificate.
+    /// No DER or PEM conversion is performed.
+    pub fn add_cert(mut self, cert: impl Into<Certificate>) -> Self {
+        if let Ok(ref mut builder) = self.builder
+            && let Err(err) = builder.add_cert(cert.into().0)
+        {
+            self.builder = Err(Error::tls(err));
         }
         self
     }

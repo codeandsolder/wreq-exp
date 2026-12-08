@@ -40,6 +40,8 @@ use {
 };
 
 use self::lazy::{Started as Lazy, lazy};
+#[cfg(feature = "http2")]
+use crate::http2_info::Http2Info;
 use crate::{
     client::layer::config::RequestOptions,
     config::RequestConfig,
@@ -366,24 +368,39 @@ where
             }
         }
 
-        let mut res = match pooled.try_send_request(req).await {
+        let send_result = pooled.try_send_request(req).await;
+        #[cfg(feature = "http2")]
+        let http2_info = pooled.http2_info();
+        let mut res = match send_result {
             Ok(res) => res,
             Err(mut err) => {
+                #[cfg(feature = "http2")]
+                let connect_info = match http2_info {
+                    Some(info) => pooled.conn_info.clone().extra(info),
+                    None => pooled.conn_info.clone(),
+                };
+                #[cfg(not(feature = "http2"))]
+                let connect_info = pooled.conn_info.clone();
                 return if let Some(req) = err.take_message() {
                     Err(TrySendError::Retryable {
                         connection_reused: pooled.is_reused(),
                         error: Error::new(ErrorKind::Canceled, err.into_error())
-                            .with_connect_info(pooled.conn_info.clone()),
+                            .with_connect_info(connect_info),
                         req,
                     })
                 } else {
                     Err(TrySendError::Nope(
                         Error::new(ErrorKind::SendRequest, err.into_error())
-                            .with_connect_info(pooled.conn_info.clone()),
+                            .with_connect_info(connect_info),
                     ))
                 };
             }
         };
+
+        #[cfg(feature = "http2")]
+        if let Some(info) = http2_info {
+            res.extensions_mut().insert(info);
+        }
 
         #[cfg(feature = "cookies")]
         if let Some(cookie_store) = cookie_store {
@@ -790,6 +807,14 @@ impl<B> PoolClient<B> {
             PoolTx::Http2(ref tx) => tx.is_ready(),
         }
     }
+
+    #[cfg(feature = "http2")]
+    fn http2_info(&self) -> Option<Http2Info> {
+        match &self.tx {
+            PoolTx::Http1(_) => None,
+            PoolTx::Http2(tx) => Some(Http2Info::from_observation(tx.http2_observation())),
+        }
+    }
 }
 
 impl<B: Body + 'static> PoolClient<B> {
@@ -1078,6 +1103,11 @@ impl Error {
     #[inline]
     pub fn is_proxy_connect(&self) -> bool {
         matches!(self.kind, ErrorKind::ProxyConnect)
+    }
+
+    #[inline]
+    pub(crate) fn connect_info(&self) -> Option<&Connected> {
+        self.connect_info.as_ref()
     }
 
     #[inline]
