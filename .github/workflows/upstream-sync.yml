@@ -1,0 +1,23 @@
+name: Follow upstream
+
+on:
+  schedule:
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    uses: codeandsolder/ci-workflows/.github/workflows/upstream-tracking.yml@fd79d003c7f5b7993beca61f0ce1532136c33040 # main
+    with:
+      upstream-repository: 0x676e67/wreq
+      upstream-branch: main
+      target-branch: main
+      workflow-policy: preserve
+      rust-toolchain: repository
+      go: true
+      validation-script: .github/scripts/validate-upstream.sh
+      timeout-minutes: 60

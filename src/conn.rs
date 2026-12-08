@@ -59,8 +59,8 @@ pub struct Unnameable(pub(super) descriptor::ConnectionDescriptor);
 /// This trait is automatically implemented for any type that satisfies the required bounds:
 /// - [`AsyncRead`] + [`AsyncWrite`]: For I/O operations
 /// - [`Connection`]: For connection metadata
-/// - [`Send`] + [`Sync`] + [`Unpin`] + `'static`: For async/await compatibility
-trait AsyncConn: AsyncRead + AsyncWrite + Connection + Send + Sync + Unpin + 'static {}
+/// - [`Send`] + [`Unpin`] + `'static`: For async/await compatibility
+trait AsyncConn: AsyncRead + AsyncWrite + Connection + Send + Unpin + 'static {}
 
 /// An async connection that can also provide TLS information.
 ///
@@ -68,7 +68,7 @@ trait AsyncConn: AsyncRead + AsyncWrite + Connection + Send + Sync + Unpin + 'st
 /// when available. Useful for connections that may be either plain TCP or TLS-encrypted.
 trait AsyncConnWithInfo: AsyncConn + TlsInfoFactory {}
 
-impl<T> AsyncConn for T where T: AsyncRead + AsyncWrite + Connection + Send + Sync + Unpin + 'static {}
+impl<T> AsyncConn for T where T: AsyncRead + AsyncWrite + Connection + Send + Unpin + 'static {}
 
 impl<T> AsyncConnWithInfo for T where T: AsyncConn + TlsInfoFactory {}
 

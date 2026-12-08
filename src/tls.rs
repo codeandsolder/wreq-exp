@@ -9,6 +9,15 @@ pub mod keylog;
 pub mod session;
 pub mod trust;
 
+/// Native TLS provider used by this client. Use these re-exports when
+/// interoperating with the underlying certificate, key or TLS stream APIs.
+/// This keeps native linkage and Rust type identity on the same provider
+/// revision as the client, without a second independently resolved Git pin.
+pub mod backend {
+    pub use btls;
+    pub use tokio_btls;
+}
+
 use std::borrow::Cow;
 
 /// Re-exports of TLS-related types from `btls` for public use.
@@ -22,6 +31,11 @@ use compress::CertificateCompressor;
 pub struct TlsInfo {
     pub(crate) peer_certificate: Option<Bytes>,
     pub(crate) peer_certificate_chain: Option<Vec<Bytes>>,
+    pub(crate) protocol_version: Option<&'static str>,
+    pub(crate) cipher_suite: Option<&'static str>,
+    pub(crate) negotiated_group: Option<&'static str>,
+    pub(crate) alpn_protocol: Option<Bytes>,
+    pub(crate) session_reused: bool,
 }
 
 impl TlsInfo {
@@ -37,6 +51,36 @@ impl TlsInfo {
         self.peer_certificate_chain
             .as_ref()
             .map(|v| v.iter().map(|b| b.as_ref()))
+    }
+
+    /// Get the negotiated TLS protocol version (for example `TLSv1.3`).
+    #[must_use]
+    pub fn protocol_version(&self) -> Option<&'static str> {
+        self.protocol_version
+    }
+
+    /// Get the negotiated cipher suite name.
+    #[must_use]
+    pub fn cipher_suite(&self) -> Option<&'static str> {
+        self.cipher_suite
+    }
+
+    /// Get the negotiated key-exchange group/curve name when available.
+    #[must_use]
+    pub fn negotiated_group(&self) -> Option<&'static str> {
+        self.negotiated_group
+    }
+
+    /// Get the protocol selected by ALPN as raw protocol bytes.
+    #[must_use]
+    pub fn alpn_protocol(&self) -> Option<&[u8]> {
+        self.alpn_protocol.as_deref()
+    }
+
+    /// Whether this connection reused a TLS session.
+    #[must_use]
+    pub fn session_reused(&self) -> bool {
+        self.session_reused
     }
 }
 
@@ -230,16 +274,10 @@ pub struct TlsOptions {
     pub permute_extensions: Option<bool>,
 
     /// Controls whether GREASE extensions ([RFC 8701](https://datatracker.ietf.org/doc/html/rfc8701))
-    /// are enabled in general.
+    /// are enabled, including the ClientHello signature algorithms.
     ///
     /// **Default:** `None` (implementation default)
     pub grease_enabled: Option<bool>,
-
-    /// Controls whether the ClientHello `signature_algorithms` extension includes a
-    /// GREASE value ([RFC 8701](https://www.rfc-editor.org/rfc/rfc8701.html)).
-    ///
-    /// **Default:** `None` (implementation default)
-    pub grease_sigalgs_enabled: Option<bool>,
 
     /// Enables OCSP stapling for the connection.
     ///
@@ -284,11 +322,6 @@ pub struct TlsOptions {
     ///
     /// **Default:** `None`
     pub server_padding: Option<u16>,
-
-    /// Enables TLS renegotiation by sending the `renegotiation_info` extension.
-    ///
-    /// **Default:** `true`
-    pub renegotiation: bool,
 
     /// Delegated Credentials ([RFC 9345](https://datatracker.ietf.org/doc/html/rfc9345)).
     ///
@@ -419,17 +452,6 @@ impl TlsOptionsBuilder {
         self
     }
 
-    /// Sets whether the ClientHello `signature_algorithms` extension includes a
-    /// GREASE value.
-    #[inline]
-    pub fn grease_sigalgs_enabled<T>(mut self, enabled: T) -> Self
-    where
-        T: Into<Option<bool>>,
-    {
-        self.config.grease_sigalgs_enabled = enabled.into();
-        self
-    }
-
     /// Sets the OCSP stapling flag.
     #[inline]
     pub fn enable_ocsp_stapling(mut self, enabled: bool) -> Self {
@@ -469,13 +491,6 @@ impl TlsOptionsBuilder {
     #[inline]
     pub fn psk_skip_session_ticket(mut self, skip: bool) -> Self {
         self.config.psk_skip_session_ticket = skip;
-        self
-    }
-
-    /// Sets the renegotiation flag.
-    #[inline]
-    pub fn renegotiation(mut self, enabled: bool) -> Self {
-        self.config.renegotiation = enabled;
         self
     }
 
@@ -615,7 +630,6 @@ impl Default for TlsOptions {
             ech_grease: None,
             permute_extensions: None,
             grease_enabled: None,
-            grease_sigalgs_enabled: None,
             enable_ocsp_stapling: false,
             enable_signed_cert_timestamps: false,
             record_size_limit: None,
@@ -625,7 +639,6 @@ impl Default for TlsOptions {
             psk_dhe_ke: true,
             pre_shared_key: false,
             psk_skip_session_ticket: false,
-            renegotiation: true,
             delegated_credentials: None,
             curves_list: None,
             sigalgs_list: None,

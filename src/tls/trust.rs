@@ -52,6 +52,12 @@ impl<'c, T: AsRef<[u8]> + ?Sized + 'c> From<&'c T> for CertificateInput<'c> {
 #[derive(Clone)]
 pub struct Certificate(X509);
 
+impl From<X509> for Certificate {
+    fn from(cert: X509) -> Self {
+        Self(cert)
+    }
+}
+
 impl Certificate {
     /// Parse a certificate from DER data.
     #[inline]

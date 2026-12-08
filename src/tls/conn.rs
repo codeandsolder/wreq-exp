@@ -19,7 +19,7 @@ use btls::{
     ex_data::Index,
     ssl::{
         EchGreaseParameters, EchGreaseRounding, EchGreaseSizeInfo, Ssl, SslConnector, SslMethod,
-        SslOptions, SslRef, SslSessionCacheMode,
+        SslOptions, SslRef,
     },
 };
 use ext::SslConnectorBuilderExt;
@@ -102,6 +102,7 @@ pub struct TlsConnectorBuilder {
     cert_store: Option<CertStore>,
     keylog: Option<KeyLog>,
     session_cache: Arc<dyn TlsSessionCache>,
+    session_scope: std::sync::OnceLock<[u8; 32]>,
 }
 
 /// A layer which wraps services in an `SslConnector`.
@@ -119,7 +120,7 @@ where
     S: Service<Uri, Response = T> + Send,
     S::Error: Into<BoxError>,
     S::Future: Unpin + Send + 'static,
-    T: AsyncRead + AsyncWrite + Connection + Unpin + Debug + Sync + Send + 'static,
+    T: AsyncRead + AsyncWrite + Connection + Unpin + Debug + Send + 'static,
 {
     /// Creates a new [`HttpsConnector`] with a given [`TlsConnector`].
     #[inline]
@@ -151,12 +152,13 @@ impl TlsConnector {
             cert_store: None,
             keylog: None,
             session_cache: Arc::new(LruTlsSessionCache::new(8)),
+            session_scope: std::sync::OnceLock::new(),
         }
     }
 
     fn setup_ssl(&self, uri: Uri) -> Result<Ssl, BoxError> {
         let mut cfg = self.ssl.configure()?;
-        // Proxy hops keep hostname verification whenever peer verification is enabled.
+        // Destination-only hostname overrides never weaken HTTPS proxy authentication.
         cfg.set_verify_hostname(self.settings.verify);
         let host = uri.host().ok_or("URI missing host")?;
         let host = Self::normalize_host(host);
@@ -205,7 +207,7 @@ impl TlsConnector {
 
             // By default, the new endpoint is used.
             if !alps_values.is_empty() {
-                cfg.set_alps_use_new_codepoint(self.settings.alps_use_new_codepoint);
+                cfg.set_alps_use_new_codepoint(self.settings.alps_use_new_codepoint)?;
             }
         }
 
@@ -219,9 +221,9 @@ impl TlsConnector {
         let host = Self::normalize_host(host);
 
         if self.settings.ech_grease.is_some() {
-            cfg.set_enable_ech_grease(true);
+            cfg.set_enable_ech_grease(true)?;
             // NSS sizes name padding from the URL host, even for IPs or when SNI is disabled.
-            cfg.set_ex_data(host_length_index()?, host.len());
+            cfg.set_ex_data(host_length_index()?, host.len())?;
         }
 
         if let Some(ref cache) = self.cache {
@@ -230,8 +232,7 @@ impl TlsConnector {
             // If the session cache is enabled, we try to retrieve the session
             // associated with the key. If it exists, we set it in the SSL configuration.
             if let Some(session) = cache.pop(&key) {
-                #[allow(unsafe_code)]
-                unsafe { cfg.set_session(&session.0) }?;
+                cfg.set_client_session(session.0);
 
                 if self.settings.no_ticket {
                     cfg.set_options(SslOptions::NO_TICKET);
@@ -239,12 +240,12 @@ impl TlsConnector {
             }
 
             let idx = key_index()?;
-            cfg.set_ex_data(idx, key);
+            cfg.set_ex_data(idx, key)?;
         }
 
         let mut ssl = cfg.into_ssl(host)?;
         if let Some(num_bytes) = self.settings.server_padding {
-            ssl.set_server_padding_request(num_bytes);
+            ssl.set_server_padding_request(num_bytes)?;
         }
         Ok(ssl)
     }
@@ -411,25 +412,8 @@ impl TlsConnectorBuilder {
             SslOptions::NO_PSK_DHE_KE
         );
 
-        // Set TLS No Renegotiation options
-        set_bool!(
-            opts,
-            !renegotiation,
-            connector,
-            set_options,
-            SslOptions::NO_RENEGOTIATION
-        );
-
         // Set TLS grease options
         set_option!(opts, grease_enabled, connector, set_grease_enabled);
-
-        // Set TLS signature algorithms grease options
-        set_option!(
-            opts,
-            grease_sigalgs_enabled,
-            connector,
-            set_grease_sigalgs_enabled
-        );
 
         // Set TLS permute extensions options
         set_option!(opts, permute_extensions, connector, set_permute_extensions);
@@ -467,15 +451,18 @@ impl TlsConnectorBuilder {
             && policy != EchGrease::Default
         {
             connector
-                .set_ech_grease_callback(move |ssl, info| ech_grease_parameters(policy, ssl, info));
+                .set_ech_grease_callback(move |ssl, info| ech_grease_parameters(policy, ssl, info))
+                .map_err(Error::tls)?;
         }
 
         // Set TLS keylog handler.
         if let Some(ref policy) = self.keylog {
             let handle = policy.clone().handle().map_err(Error::tls)?;
-            connector.set_keylog_callback(move |_, line| {
-                handle.write(line);
-            });
+            connector
+                .set_keylog_callback(move |_, line| {
+                    handle.write(line);
+                })
+                .map_err(Error::tls)?;
         }
 
         // Create the handshake settings with the default session cache capacity.
@@ -493,21 +480,37 @@ impl TlsConnectorBuilder {
         };
 
         // If the session cache is disabled, we don't need to set up any callbacks.
-        let cache = opts.pre_shared_key.then(|| {
+        let cache = if opts.pre_shared_key {
             let session_cache = self.session_cache.clone();
 
-            connector.set_session_cache_mode(SslSessionCacheMode::CLIENT);
-            connector.set_new_session_callback({
-                let cache = session_cache.clone();
-                move |ssl, session| {
-                    if let Ok(Some(key)) = key_index().map(|idx| ssl.ex_data(idx)) {
-                        cache.put(key.clone(), TlsSession(session));
+            // All contexts built by this immutable client builder share a
+            // private resumption namespace. The native checked-session
+            // validator still verifies the actual host and current trust policy.
+            let scope = if let Some(scope) = self.session_scope.get() {
+                scope
+            } else {
+                let mut scope = [0; 32];
+                btls::rand::rand_bytes(&mut scope).map_err(Error::tls)?;
+                self.session_scope.get_or_init(|| scope)
+            };
+            connector
+                .set_session_id_context(scope)
+                .map_err(Error::tls)?;
+            connector
+                .set_client_session_callback({
+                    let cache = session_cache.clone();
+                    move |ssl, session| {
+                        if let Ok(Some(key)) = key_index().map(|idx| ssl.ex_data(idx)) {
+                            cache.put(key.clone(), TlsSession(session));
+                        }
                     }
-                }
-            });
+                })
+                .map_err(Error::tls)?;
 
-            session_cache
-        });
+            Some(session_cache)
+        } else {
+            None
+        };
 
         Ok(TlsConnector {
             ssl: connector.build(),
@@ -642,5 +645,87 @@ impl<IO> EstablishedConn<IO> {
     #[inline]
     pub fn new(io: IO, descriptor: ConnectionDescriptor) -> EstablishedConn<IO> {
         EstablishedConn { io, descriptor }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use btls::{
+        pkey::PKey,
+        ssl::{SslAcceptor, SslSessionCacheMode, SslVersion},
+        x509::X509,
+    };
+
+    use super::*;
+    use crate::group::Group;
+
+    #[tokio::test]
+    async fn checked_sessions_resume_across_rebuilt_contexts_only_within_scope() {
+        let cert = X509::from_der(include_bytes!("../../tests/support/localhost.cert")).unwrap();
+        let key = PKey::private_key_from_der(include_bytes!("../../tests/support/localhost.key"))
+            .unwrap();
+        let ca = include_bytes!("../../tests/support/localhost-ca.cert").as_slice();
+        let store = CertStore::from_der_certs([ca]).unwrap();
+        let mut acceptor = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls()).unwrap();
+        acceptor.set_certificate(&cert).unwrap();
+        acceptor.set_private_key(&key).unwrap();
+        acceptor
+            .set_max_proto_version(Some(SslVersion::TLS1_2))
+            .unwrap();
+        acceptor
+            .set_session_id_context(b"wreq test server")
+            .unwrap();
+        acceptor.set_session_cache_mode(SslSessionCacheMode::SERVER);
+        acceptor.set_options(SslOptions::NO_TICKET);
+        let acceptor = acceptor.build();
+
+        let cache: Arc<dyn TlsSessionCache> = Arc::new(LruTlsSessionCache::new(0));
+        let builder = || {
+            TlsConnector::builder()
+                .cert_store(store.clone())
+                .session_store(Some(cache.clone()))
+        };
+        let first = builder();
+        let second = builder();
+        let opts = TlsOptions::builder()
+            .pre_shared_key(true)
+            .session_ticket(false)
+            .max_tls_version(TlsVersion::TLS_1_2)
+            .build();
+        for (builder, group, expected) in [
+            (&first, "same", false),
+            (&first, "same", true),
+            (&first, "other", false),
+            (&second, "same", false),
+        ] {
+            let connector = builder.build(std::borrow::Cow::Borrowed(&opts)).unwrap();
+            let descriptor = ConnectionDescriptor::new(
+                "https://localhost/".parse().unwrap(),
+                Group::new(group),
+                None,
+                Some(Version::HTTP_11),
+                None,
+                None,
+            );
+            let (client_io, server_io) = tokio::io::duplex(64 * 1024);
+            let mut client =
+                SslStream::new(connector.setup_ssl2(descriptor).unwrap(), client_io).unwrap();
+            let mut server =
+                SslStream::new(Ssl::new(acceptor.context()).unwrap(), server_io).unwrap();
+            tokio::time::timeout(Duration::from_secs(5), async {
+                let (client_result, server_result) = tokio::join!(
+                    Pin::new(&mut client).connect(),
+                    Pin::new(&mut server).accept()
+                );
+                client_result.unwrap();
+                server_result.unwrap();
+            })
+            .await
+            .unwrap();
+            assert_eq!(client.ssl().session_reused(), expected, "client: {group}");
+            assert_eq!(server.ssl().session_reused(), expected, "server: {group}");
+        }
     }
 }

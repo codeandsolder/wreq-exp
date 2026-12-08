@@ -204,6 +204,8 @@
 //!   `getaddrinfo`.
 //! - **chromium-roots**: Load static Chromium Root Store certificates.
 //! - **webpki-roots** *(enabled by default)*: Load static Mozilla root certificates.
+//! - **native-roots**: Load the operating system trust roots, merging them with any enabled bundled
+//!   root stores. An explicit client certificate store takes precedence.
 //! - **system-proxy**: Enable system proxy support.
 //! - **tracing**: Enable tracing logging support.
 //! - **prefix-symbols**: Prefix BoringSSL symbols to avoid OpenSSL conflicts.
@@ -274,6 +276,8 @@ mod client;
 mod conn;
 mod error;
 mod group;
+#[cfg(feature = "http2")]
+mod http2_info;
 mod into_uri;
 mod proxy;
 mod rt;
@@ -325,6 +329,8 @@ pub mod http2 {
         },
     };
     pub use netty::http2::{Http2Options, Http2OptionsBuilder};
+
+    pub use crate::http2_info::{Http2Info, Http2Setting};
 }
 
 pub use http::{Method, StatusCode, Uri, Version};

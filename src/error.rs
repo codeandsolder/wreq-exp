@@ -1,6 +1,6 @@
-use std::{error::Error as StdError, fmt, io};
+use std::{error::Error as StdError, fmt, io, net::SocketAddr};
 
-use http::Uri;
+use http::{Extensions, Uri};
 #[cfg(feature = "socks")]
 use netty::proxy::socks::SocksError;
 use netty::{ext::ReasonPhrase, proxy::tunnel::TunnelError};
@@ -201,6 +201,37 @@ impl Error {
         matches!(self.inner.kind, Kind::Request)
     }
 
+    /// Returns transport metadata captured before this request failed.
+    ///
+    /// This is available when the request reached an established connection before
+    /// failing. The returned extensions can contain the same connection-scoped
+    /// observation types that successful responses expose, such as
+    /// [`crate::tls::TlsInfo`] and [`crate::http2::Http2Info`].
+    pub fn connection_extensions(&self) -> Option<Extensions> {
+        use crate::client::layer::client::Error as ClientError;
+
+        let mut source = self.source();
+        while let Some(err) = source {
+            if let Some(err) = err.downcast_ref::<ClientError>()
+                && let Some(info) = err.connect_info()
+            {
+                let mut extensions = Extensions::new();
+                info.set_extras(&mut extensions);
+                return Some(extensions);
+            }
+            source = err.source();
+        }
+        None
+    }
+
+    /// Returns the remote address of the established connection, when one was
+    /// captured before this request failed.
+    pub fn remote_addr(&self) -> Option<SocketAddr> {
+        self.connection_extensions()?
+            .get::<crate::conn::http::HttpInfo>()
+            .map(crate::conn::http::HttpInfo::remote_addr)
+    }
+
     /// Returns true if the error is related to connect
     pub fn is_connect(&self) -> bool {
         use crate::client::layer::client::Error;
@@ -254,10 +285,10 @@ impl Error {
 
             #[cfg(feature = "socks")]
             if let Some(
-                SocksError::PasswordAuthFailure(_)
-                | SocksError::AuthorizationRequired
-                | SocksError::NoAcceptableAuthMethods,
-            ) = err.downcast_ref::<SocksError>()
+                tokio_socks::Error::PasswordAuthFailure(_)
+                | tokio_socks::Error::AuthorizationRequired
+                | tokio_socks::Error::NoAcceptableAuthMethods,
+            ) = err.downcast_ref::<tokio_socks::Error>()
             {
                 return true;
             }
@@ -583,11 +614,13 @@ mod tests {
     #[test]
     fn is_proxy_auth_socks() {
         for error in [
-            SocksError::PasswordAuthFailure(1),
-            SocksError::AuthorizationRequired,
-            SocksError::NoAcceptableAuthMethods,
+            tokio_socks::Error::PasswordAuthFailure(1),
+            tokio_socks::Error::AuthorizationRequired,
+            tokio_socks::Error::NoAcceptableAuthMethods,
         ] {
-            let err = Error::request(ProxyConnect(Box::new(error)));
+            let err = Error::request(ProxyConnect(Box::new(SocksError::Handshake(Box::new(
+                error,
+            )))));
             assert!(err.is_proxy_auth(), "{err:?}");
         }
 
