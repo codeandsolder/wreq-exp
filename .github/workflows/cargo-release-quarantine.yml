@@ -12,4 +12,4 @@ concurrency:
 
 jobs:
   quarantine:
-    uses: codeandsolder/ci-workflows/.github/workflows/cargo-release-quarantine.yml@fbb133ac4b86144b20347c514df27aed72253ab9 # main
+    uses: codeandsolder/ci-workflows/.github/workflows/cargo-release-quarantine.yml@59a01c12905cdc83ed21cde3ec949f2203ef6f99 # main
