@@ -4089,7 +4089,6 @@ dependencies = [
  "system-configuration 0.8.0",
  "tokio",
  "tokio-btls",
- "tokio-socks",
  "tokio-test",
  "tokio-util",
  "tower",
