@@ -76,7 +76,7 @@ hickory-dns = ["dep:hickory-resolver"]
 stream = ["dep:tokio-util", "dep:sync_wrapper", "sync_wrapper?/futures"]
 
 # Enable SOCKS/4/5 proxy support.
-socks = ["netty/socks", "dep:tokio-socks"]
+socks = ["netty/socks"]
 
 # Use static Mozilla root certificates for TLS verification (default).
 webpki-roots = ["dep:webpki-root-certs"]
@@ -108,7 +108,7 @@ base64 = "0.23"
 url = "2.5.8"
 bytes = "1.11.1"
 http = "1.4.0"
-http2 = { version = "0.5.20", git = "https://github.com/codeandsolder/cargo-patches.git", tag = "wreq-transport-v0.0.2", optional = true }
+http2 = { version = "0.5.20", git = "https://github.com/codeandsolder/cargo-patches.git", tag = "wreq-transport-v0.0.3", optional = true }
 http-body = "1.0.1"
 http-body-util = "0.1.4"
 percent-encoding = "2.3.2"
@@ -123,7 +123,7 @@ tokio-btls = { git = "https://github.com/codeandsolder/btls-fast.git", rev = "a7
 tokio = { version = "1.52.3", default-features = false, features = ["io-util", "sync"] }
 compio = { version = "0.19.2", features = ["io", "io-compat"], optional = true }
 send_wrapper = { version = "0.6.0", features = ["futures"], optional = true }
-netty = { version = "0.2.5", git = "https://github.com/codeandsolder/cargo-patches.git", tag = "wreq-transport-v0.0.2", default-features = false, features = ["tunnel"] }
+netty = { version = "0.2.5", git = "https://github.com/codeandsolder/cargo-patches.git", tag = "wreq-transport-v0.0.3", default-features = false, features = ["tunnel"] }
 tower = { version = "0.5.3", default-features = false, features = [
     "timeout",
     "util",
@@ -161,8 +161,6 @@ psl = { version = "2.1", optional = true }
 ## tower http
 tower-http = { version = "0.7.1", default-features = false, optional = true }
 
-## tokio socks
-tokio-socks = { version = "0.5.3", default-features = false, optional = true }
 
 ## tokio util
 tokio-util = { version = "0.7.18", default-features = false, optional = true }

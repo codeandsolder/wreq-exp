@@ -285,10 +285,10 @@ impl Error {
 
             #[cfg(feature = "socks")]
             if let Some(
-                tokio_socks::Error::PasswordAuthFailure(_)
-                | tokio_socks::Error::AuthorizationRequired
-                | tokio_socks::Error::NoAcceptableAuthMethods,
-            ) = err.downcast_ref::<tokio_socks::Error>()
+                SocksError::PasswordAuthFailure(_)
+                | SocksError::AuthorizationRequired
+                | SocksError::NoAcceptableAuthMethods,
+            ) = err.downcast_ref::<SocksError>()
             {
                 return true;
             }
@@ -614,18 +614,22 @@ mod tests {
     #[test]
     fn is_proxy_auth_socks() {
         for error in [
-            tokio_socks::Error::PasswordAuthFailure(1),
-            tokio_socks::Error::AuthorizationRequired,
-            tokio_socks::Error::NoAcceptableAuthMethods,
+            SocksError::PasswordAuthFailure(1),
+            SocksError::AuthorizationRequired,
+            SocksError::NoAcceptableAuthMethods,
         ] {
-            let err = Error::request(ProxyConnect(Box::new(SocksError::Handshake(Box::new(
-                error,
-            )))));
+            let err = Error::request(ProxyConnect(Box::new(error)));
             assert!(err.is_proxy_auth(), "{err:?}");
         }
 
-        let err = Error::request(ProxyConnect(Box::new(SocksError::MissingHost)));
-        assert!(!err.is_proxy_auth());
+        for error in [
+            SocksError::MissingHost,
+            SocksError::InvalidCredentials,
+            SocksError::Handshake(Box::new(io::Error::from(io::ErrorKind::ConnectionReset))),
+        ] {
+            let err = Error::request(ProxyConnect(Box::new(error)));
+            assert!(!err.is_proxy_auth(), "{err:?}");
+        }
     }
 
     #[cfg(feature = "socks")]
