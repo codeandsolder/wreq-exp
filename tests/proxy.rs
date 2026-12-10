@@ -408,8 +408,8 @@ async fn socks5_preserves_rejected_credentials_error() {
     assert!(err.is_proxy_auth(), "{err:?}");
     assert!(
         std::iter::successors(err.source(), |&source| source.source()).any(|source| matches!(
-            source.downcast_ref::<tokio_socks::Error>(),
-            Some(tokio_socks::Error::PasswordAuthFailure(1))
+            source.downcast_ref::<netty::proxy::socks::SocksError>(),
+            Some(netty::proxy::socks::SocksError::PasswordAuthFailure(1))
         )),
         "{err:?}"
     );

@@ -1506,7 +1506,7 @@ dependencies = [
 [[package]]
 name = "http2"
 version = "0.5.20"
-source = "git+https://github.com/codeandsolder/cargo-patches.git?tag=wreq-transport-v0.0.2#f7f3160031fa6ddb6cd8eb586259c8640235bd63"
+source = "git+https://github.com/codeandsolder/cargo-patches.git?tag=wreq-transport-v0.0.3#5f095ea426e2bf79653319e53dc251afe7efbb4a"
 dependencies = [
  "atomic-waker",
  "bytes",
@@ -2084,7 +2084,7 @@ checksum = "27b02d87554356db9e9a873add8782d4ea6e3e58ea071a9adb9a2e8ddb884a8b"
 [[package]]
 name = "netty"
 version = "0.2.5"
-source = "git+https://github.com/codeandsolder/cargo-patches.git?tag=wreq-transport-v0.0.2#f7f3160031fa6ddb6cd8eb586259c8640235bd63"
+source = "git+https://github.com/codeandsolder/cargo-patches.git?tag=wreq-transport-v0.0.3#5f095ea426e2bf79653319e53dc251afe7efbb4a"
 dependencies = [
  "bytes",
  "futures-channel",
@@ -4089,7 +4089,6 @@ dependencies = [
  "system-configuration 0.8.0",
  "tokio",
  "tokio-btls",
- "tokio-socks",
  "tokio-test",
  "tokio-util",
  "tower",
