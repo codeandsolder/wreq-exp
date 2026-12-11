@@ -11,26 +11,6 @@
   ],
   "packageRules": [
     {
-      "description": "Maintain only the fork-owned BTLS Git pin; keep all three crates on one revision",
-      "matchManagers": [
-        "cargo"
-      ],
-      "matchDatasources": [
-        "git-refs"
-      ],
-      "matchPackageNames": [
-        "/^https:\\/\\/github\\.com\\/codeandsolder\\/btls-fast(?:\\.git)?$/"
-      ],
-      "matchUpdateTypes": [
-        "digest"
-      ],
-      "enabled": true,
-      "groupName": "BTLS git family",
-      "groupSlug": "btls-git-family",
-      "automerge": true,
-      "automergeType": "pr"
-    },
-    {
       "description": "Maintain the fork-owned zlib-rs-fast Git pin",
       "matchManagers": [
         "cargo"
@@ -63,5 +43,17 @@
       "enabled": true,
       "automerge": false
     }
-  ]
+  ],
+  "cargo": {
+    "minimumReleaseAgePackageManagerSync": true,
+    "minimumReleaseAgePackageManager": "3 days"
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "before 5am on monday"
+    ],
+    "automerge": true,
+    "automergeType": "pr"
+  }
 }
