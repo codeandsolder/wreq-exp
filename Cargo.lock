@@ -309,7 +309,7 @@ dependencies = [
 [[package]]
 name = "btls"
 version = "0.5.6"
-source = "git+https://github.com/codeandsolder/btls-fast.git?rev=a7cb6e41dffac109793446db070bac124c391956#a7cb6e41dffac109793446db070bac124c391956"
+source = "git+https://github.com/codeandsolder/btls-fast.git?branch=main#a7cb6e41dffac109793446db070bac124c391956"
 dependencies = [
  "bitflags",
  "btls-sys",
@@ -321,7 +321,7 @@ dependencies = [
 [[package]]
 name = "btls-sys"
 version = "0.5.6"
-source = "git+https://github.com/codeandsolder/btls-fast.git?rev=a7cb6e41dffac109793446db070bac124c391956#a7cb6e41dffac109793446db070bac124c391956"
+source = "git+https://github.com/codeandsolder/btls-fast.git?branch=main#a7cb6e41dffac109793446db070bac124c391956"
 dependencies = [
  "bindgen",
  "cmake",
@@ -3291,7 +3291,7 @@ dependencies = [
 [[package]]
 name = "tokio-btls"
 version = "0.5.6"
-source = "git+https://github.com/codeandsolder/btls-fast.git?rev=a7cb6e41dffac109793446db070bac124c391956#a7cb6e41dffac109793446db070bac124c391956"
+source = "git+https://github.com/codeandsolder/btls-fast.git?branch=main#a7cb6e41dffac109793446db070bac124c391956"
 dependencies = [
  "btls",
  "btls-sys",
