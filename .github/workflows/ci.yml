@@ -43,7 +43,7 @@ jobs:
       - name: Test default library
         run: cargo test --locked -p wreq --lib
       - name: Test native trust without bundled roots
-        run: cargo test --locked -p wreq --no-default-features --features tokio-rt,native-roots --test cert_store
+        run: cargo test --locked -p wreq --no-default-features --features tokio-rt,native-roots,btls-source-build --test cert_store
 
       - name: Finalize mandatory sccache
         if: always()
@@ -110,7 +110,7 @@ jobs:
           # Test the current independently tracked utility against this exact
           # Wreq candidate, not an archived patch family or a second Wreq source.
           git clone --quiet --depth 1 --branch main https://github.com/codeandsolder/wreq-util-exp.git "$profiles/wreq-util"
-          sed -i -E "s|git = \"https://github.com/codeandsolder/wreq-exp.git\", rev = \"[0-9a-f]{40}\"|path = \"$GITHUB_WORKSPACE\"|g" "$profiles/wreq-util/Cargo.toml"
+          sed -i -E "s@git = \"https://github.com/codeandsolder/wreq-exp.git\", (rev = \"[0-9a-f]{40}\"|branch = \"main\")@path = \"$GITHUB_WORKSPACE\"@g" "$profiles/wreq-util/Cargo.toml"
           # WebSocket extended CONNECT uses the transport's Protocol extension.
           # Select the candidate's exact HTTP2 source instead of allowing a second
           # package identity to coexist when a transport-family upgrade is tested.
@@ -118,7 +118,11 @@ jobs:
           test -n "$transport"
           test "$(printf '%s\n' "$transport" | wc -l)" -eq 1
           sed -i "/^http2 = {/c\\$transport" "$profiles/wreq-util/Cargo.toml"
-          cargo test --manifest-path "$profiles/wreq-util/Cargo.toml" --features tokio-rt,ws --test profile_wire_compat --test websocket
+          # Preserve the candidate's exact BTLS source when resolving the utility.
+          btls_source=$(sed -n 's/^source = "\(git+https:\/\/github.com\/codeandsolder\/btls-fast.git?branch=main#[0-9a-f]*\)"$/\1/p' Cargo.lock | sort -u)
+          test -n "$btls_source"
+          sed -i -E "s|^source = \"git\\+https://github.com/codeandsolder/btls-fast.git\\?[^\"]*\"$|source = \"$btls_source\"|" "$profiles/wreq-util/Cargo.lock"
+          cargo test --manifest-path "$profiles/wreq-util/Cargo.toml" --features tokio-rt,ws,wreq/btls-source-build --test profile_wire_compat --test websocket
 
       - name: Finalize mandatory sccache
         if: always()
@@ -167,7 +171,7 @@ jobs:
           - group: runtime
             feature-sets: |
               default
-              --no-default-features --features tokio-rt,webpki-roots
+              --no-default-features --features tokio-rt,webpki-roots,btls-source-build
               --features compio-rt
               --all-features
               --features hickory-dns
