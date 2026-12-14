@@ -43,7 +43,7 @@ jobs:
       - name: Test default library
         run: cargo test --locked -p wreq --lib
       - name: Test native trust without bundled roots
-        run: cargo test --locked -p wreq --no-default-features --features tokio-rt,native-roots --test cert_store
+        run: cargo test --locked -p wreq --no-default-features --features tokio-rt,native-roots,btls-source-build --test cert_store
 
       - name: Finalize mandatory sccache
         if: always()
@@ -118,7 +118,7 @@ jobs:
           test -n "$transport"
           test "$(printf '%s\n' "$transport" | wc -l)" -eq 1
           sed -i "/^http2 = {/c\\$transport" "$profiles/wreq-util/Cargo.toml"
-          cargo test --manifest-path "$profiles/wreq-util/Cargo.toml" --features tokio-rt,ws --test profile_wire_compat --test websocket
+          cargo test --manifest-path "$profiles/wreq-util/Cargo.toml" --features tokio-rt,ws,wreq/btls-source-build --test profile_wire_compat --test websocket
 
       - name: Finalize mandatory sccache
         if: always()
@@ -167,7 +167,7 @@ jobs:
           - group: runtime
             feature-sets: |
               default
-              --no-default-features --features tokio-rt,webpki-roots
+              --no-default-features --features tokio-rt,webpki-roots,btls-source-build
               --features compio-rt
               --all-features
               --features hickory-dns

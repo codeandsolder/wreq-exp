@@ -309,7 +309,7 @@ dependencies = [
 [[package]]
 name = "btls"
 version = "0.5.6"
-source = "git+https://github.com/codeandsolder/btls-fast.git?branch=main#a7cb6e41dffac109793446db070bac124c391956"
+source = "git+https://github.com/codeandsolder/btls-fast.git?branch=main#9c9ae3522a43041c9cf2659ff0e9694c45ddd98b"
 dependencies = [
  "bitflags",
  "btls-sys",
@@ -321,7 +321,7 @@ dependencies = [
 [[package]]
 name = "btls-sys"
 version = "0.5.6"
-source = "git+https://github.com/codeandsolder/btls-fast.git?branch=main#a7cb6e41dffac109793446db070bac124c391956"
+source = "git+https://github.com/codeandsolder/btls-fast.git?branch=main#9c9ae3522a43041c9cf2659ff0e9694c45ddd98b"
 dependencies = [
  "bindgen",
  "cmake",
@@ -1098,7 +1098,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2191,12 +2191,11 @@ checksum = "d6790f58c7ff633d8771f42965289203411a5e5c68388703c06e14f24770b41e"
 [[package]]
 name = "openssl-macros"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a948666b637a0f465e8564c73e89d4dde00d72d4d473cc972f390fc3dcee7d9c"
+source = "git+https://github.com/codeandsolder/cargo-patches.git?tag=openssl-macros-v0.0.1#73c1c71d526dc5dd11521982285329d37054ede9"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.4",
 ]
 
 [[package]]
@@ -2481,7 +2480,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2711,7 +2710,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2769,7 +2768,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3291,7 +3290,7 @@ dependencies = [
 [[package]]
 name = "tokio-btls"
 version = "0.5.6"
-source = "git+https://github.com/codeandsolder/btls-fast.git?branch=main#a7cb6e41dffac109793446db070bac124c391956"
+source = "git+https://github.com/codeandsolder/btls-fast.git?branch=main#9c9ae3522a43041c9cf2659ff0e9694c45ddd98b"
 dependencies = [
  "btls",
  "btls-sys",
@@ -3779,7 +3778,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
