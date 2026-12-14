@@ -121,7 +121,7 @@ jobs:
           # Preserve the candidate's exact BTLS source when resolving the utility.
           btls_source=$(sed -n 's/^source = "\(git+https:\/\/github.com\/codeandsolder\/btls-fast.git?branch=main#[0-9a-f]*\)"$/\1/p' Cargo.lock | sort -u)
           test -n "$btls_source"
-          sed -i -E "s@^source = \"git\\+https://github.com/codeandsolder/btls-fast.git\\?[^\"]*\"$@source = \"$btls_source\"@" "$profiles/wreq-util/Cargo.lock"
+          sed -i -E "s|^source = \"git\\+https://github.com/codeandsolder/btls-fast.git\\?[^\"]*\"$|source = \"$btls_source\"|" "$profiles/wreq-util/Cargo.lock"
           cargo test --manifest-path "$profiles/wreq-util/Cargo.toml" --features tokio-rt,ws,wreq/btls-source-build --test profile_wire_compat --test websocket
 
       - name: Finalize mandatory sccache
