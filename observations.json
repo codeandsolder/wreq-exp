@@ -3,7 +3,7 @@
     "attempt": 1,
     "id": 51038517352
   },
-  "lastAttempt": 1797936642296,
+  "lastAttempt": 1797936651027,
   "observations": [
     {
       "firstObserved": 1797019841988,
@@ -12,6 +12,10 @@
     {
       "firstObserved": 1797851709744,
       "sha": "faf0c83dc1d788dce7894fc2f26808922971a035"
+    },
+    {
+      "firstObserved": 1797936651027,
+      "sha": "db2e54ebe13d9d26545f11502cc50e3c16922b29"
     }
   ],
   "source": "0x676e67/wreq:main"
