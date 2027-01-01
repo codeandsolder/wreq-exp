@@ -3,12 +3,8 @@
     "attempt": 1,
     "id": 53134632985
   },
-  "lastAttempt": 1798804378834,
+  "lastAttempt": 1798804387576,
   "observations": [
-    {
-      "firstObserved": 1798109853385,
-      "sha": "9bf8cc8d39879bba5fb29b6ae3e4b1310cd3742b"
-    },
     {
       "firstObserved": 1798461115910,
       "sha": "b02fa2f7ff2398c167c664f4fb98e7c58422d355"
